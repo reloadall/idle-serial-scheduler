@@ -61,6 +61,8 @@ public final class SerialExecutor implements Executor {
             return;
         }
 
+        queue.pollFirst();
+
         try {
             backend.execute(() -> {
                 try {
@@ -72,8 +74,8 @@ public final class SerialExecutor implements Executor {
                 }
             });
 
-            queue.pollFirst();
         } catch (Throwable submitError) {
+            queue.addFirst(next);
             running = false;
             safeHandle(submitError);
             throw submitError;
