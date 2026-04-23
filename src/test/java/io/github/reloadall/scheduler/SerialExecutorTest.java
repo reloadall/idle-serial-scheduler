@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.fail;
 
 class SerialExecutorTest {
@@ -204,6 +205,20 @@ class SerialExecutorTest {
         backend.runNext();
         assertEquals(List.of(1, 2), result);
         assertEquals(0, backend.size());
+    }
+
+    @Test
+    void inlineBackendDoesNotReexecuteSameTaskOrLoopRecursively() {
+        SerialExecutor serialExecutor = new SerialExecutor(Runnable::run);
+
+        List<Integer> result = new ArrayList<>();
+
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(1), () -> {
+            serialExecutor.execute(() -> result.add(1));
+            serialExecutor.execute(() -> result.add(2));
+        });
+
+        assertEquals(List.of(1, 2), result);
     }
 
     static final class ManualExecutor implements Executor {
